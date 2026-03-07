@@ -1,5 +1,6 @@
 import { SuiGrpcClient } from '@mysten/sui/grpc';
 import { Ed25519Keypair } from '@mysten/sui/keypairs/ed25519';
+import { Transaction } from '@mysten/sui/transactions';
 import keyPairJson from "../keypair.json" with { type: "json" };
 
 /**
@@ -15,8 +16,8 @@ const COUNTER_OBJECT_ID = `0x8a6f2bc3af32c71a93a35d397fd47c14f67b7aa252002c907df
 const keypair = Ed25519Keypair.fromSecretKey(keyPairJson.privateKey);
 
 const suiClient = new SuiGrpcClient({
-	network: 'testnet',
-	baseUrl: 'https://fullnode.testnet.sui.io:443',
+  network: 'testnet',
+  baseUrl: 'https://fullnode.testnet.sui.io:443',
 });
 
 /**
@@ -32,11 +33,7 @@ const suiClient = new SuiGrpcClient({
  * - https://sdk.mystenlabs.com/typescript/transaction-building/basics#transactions
  */
 const main = async () => {
-  /**
-   * Task 1:
-   *
-   * Create a new Transaction instance from the @mysten/sui/transactions module.
-   */
+  const tx = new Transaction();
 
   /**
    * Task 2:
@@ -48,6 +45,7 @@ const main = async () => {
    * Resources:
    * - SplitCoins: https://sdk.mystenlabs.com/typescript/transaction-building/basics
    */
+  const [feeCoin] = tx.splitCoins(tx.gas, [10]);
 
   /**
    * Task 3:
@@ -61,6 +59,13 @@ const main = async () => {
    * Resources:
    * - Object inputs: https://sdk.mystenlabs.com/typescript/transaction-building/basics#object-references
    */
+  tx.moveCall({
+    target: `${PACKAGE_ID}::counter::increment`,
+    arguments: [
+      tx.object(COUNTER_OBJECT_ID),
+      feeCoin,
+    ],
+  });
 
   /**
    * Task 4:
@@ -72,7 +77,12 @@ const main = async () => {
    * Resources:
    * - Observing transaction results: https://sdk.mystenlabs.com/typescript/transaction-building/basics#observing-the-results-of-a-transaction
    */
+  const result = await suiClient.signAndExecuteTransaction({
+    transaction: tx,
+    signer: keypair,
+  });
 
+  console.dir(result, { depth: null });
   /**
    * Task 5: Run the script with the command below and ensure it works!
    * 
